@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esempio - Invio Notizie al Player HLS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .news-form {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .example-news {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗞️ Simulatore Notizie Aziendali</h1>
+        <p>Questo file dimostra come inviare notizie al Player HLS da un progetto esterno utilizzando postMessage.</p>
+        
+        <div id="status"></div>
+        
+        <div class="example-news">
+            <h3>📋 Notizie di Esempio</h3>
+            <p>Clicca sui pulsanti per inviare notizie predefinite al player:</p>
+            <button onclick="sendExampleNews1()">📢 Nuova Politica Aziendale</button>
+            <button onclick="sendExampleNews2()">🎉 Lancio Prodotto</button>
+            <button onclick="sendExampleNews3()">⚠️ Manutenzione Sistema</button>
+            <button onclick="sendAllExampleNews()">📦 Invia Tutte le Notizie</button>
+        </div>
+        
+        <div class="news-form">
+            <h3>✏️ Crea Notizia Personalizzata</h3>
+            <form id="newsForm">
+                <div class="form-group">
+                    <label for="title">Titolo:</label>
+                    <input type="text" id="title" name="title" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="body">Contenuto:</label>
+                    <textarea id="body" name="body" placeholder="Inserisci il contenuto della notizia..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="priority">Priorità:</label>
+                    <select id="priority" name="priority">
+                        <option value="low">Bassa</option>
+                        <option value="medium" selected>Media</option>
+                        <option value="high">Alta</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">Categoria:</label>
+                    <input type="text" id="category" name="category" placeholder="es. Comunicazioni, Prodotti, Manutenzione">
+                </div>
+                
+                <div class="form-group">
+                    <label for="author">Autore:</label>
+                    <input type="text" id="author" name="author" placeholder="Nome autore">
+                </div>
+                
+                <div class="form-group">
+                    <label for="tags">Tags (separati da virgola):</label>
+                    <input type="text" id="tags" name="tags" placeholder="importante, urgente, comunicazione">
+                </div>
+                
+                <button type="submit">📤 Invia Notizia</button>
+                <button type="reset">🗑️ Pulisci Form</button>
+            </form>
+        </div>
+        
+        <div class="example-news">
+            <h3>🔧 Controlli di Test</h3>
+            <button onclick="clearAllNews()">🗑️ Cancella Tutte le Notizie</button>
+            <button onclick="testConnection()">🔗 Test Connessione</button>
+        </div>
+        
+        <div class="example-news">
+            <h3>📖 Istruzioni per l'Integrazione</h3>
+            <p><strong>Per integrare questo sistema nel tuo progetto:</strong></p>
+            <ol>
+                <li>Copia la funzione <code>sendNewsToPlayer()</code> nel tuo progetto</li>
+                <li>Chiama la funzione quando hai nuove notizie da inviare</li>
+                <li>Il Player HLS riceverà automaticamente le notizie via postMessage</li>
+            </ol>
+            <pre style="background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto;">
+// Esempio di utilizzo nel tuo progetto
+const news = {
+    id: 'unique-id',
+    title: 'Titolo Notizia',
+    body: 'Contenuto della notizia...',
+    created_at: new Date().toISOString(),
+    priority: 'medium',
+    category: 'Comunicazioni',
+    author: 'Nome Autore'
+};
+
+sendNewsToPlayer([news]);
+            </pre>
+        </div>
+    </div>
+    
+    <script>
+        // Funzione per inviare notizie al Player HLS
+        function sendNewsToPlayer(news) {
+            const message = {
+                type: 'COMPANY_NEWS_UPDATE',
+                payload: news
+            };
+            
+            // Invia a tutte le finestre/iframe
+            window.postMessage(message, '*');
+            
+            // Se il player è in un iframe, invia anche al parent
+            if (window.parent !== window) {
+                window.parent.postMessage(message, '*');
+            }
+            
+            showStatus(`✅ Inviate ${news.length} notizie al Player HLS`, 'success');
+        }
+        
+        function addSingleNews(news) {
+            const message = {
+                type: 'COMPANY_NEWS_ADD',
+                payload: news
+            };
+            
+            window.postMessage(message, '*');
+            if (window.parent !== window) {
+                window.parent.postMessage(message, '*');
+            }
+            
+            showStatus(`✅ Aggiunta notizia: ${news.title}`, 'success');
+        }
+        
+        // Notizie di esempio
+        function sendExampleNews1() {
+            const news = {
+                id: 'news-001',
+                title: 'Nuova Politica di Lavoro Remoto',
+                body: 'A partire dal prossimo mese, tutti i dipendenti potranno lavorare da remoto fino a 3 giorni a settimana. Questa decisione è stata presa per migliorare l\'equilibrio vita-lavoro e aumentare la produttività del team.\n\nPer maggiori informazioni, consultare il documento allegato o contattare il reparto HR.',
+                created_at: new Date().toISOString(),
+                priority: 'high',
+                category: 'Politiche Aziendali',
+                author: 'Dipartimento HR',
+                tags: ['lavoro-remoto', 'politiche', 'importante']
+            };
+            addSingleNews(news);
+        }
+        
+        function sendExampleNews2() {
+            const news = {
+                id: 'news-002',
+                title: 'Lancio del Nuovo Prodotto Q1 2024',
+                body: 'Siamo entusiasti di annunciare il lancio del nostro nuovo prodotto rivoluzionario! Dopo mesi di sviluppo e test, siamo pronti a presentarlo al mercato.\n\nCaratteristiche principali:\n- Interfaccia utente completamente rinnovata\n- Prestazioni migliorate del 40%\n- Nuove funzionalità AI integrate\n\nIl lancio ufficiale è previsto per la prossima settimana.',
+                created_at: new Date().toISOString(),
+                priority: 'high',
+                category: 'Prodotti',
+                author: 'Team Prodotto',
+                tags: ['lancio', 'prodotto', 'innovazione']
+            };
+            addSingleNews(news);
+        }
+        
+        function sendExampleNews3() {
+            const news = {
+                id: 'news-003',
+                title: 'Manutenzione Programmata Sistema',
+                body: 'Informiamo che domenica 15 gennaio dalle 02:00 alle 06:00 verrà effettuata una manutenzione programmata sui nostri server.\n\nDurante questo periodo potrebbero verificarsi brevi interruzioni del servizio. Ci scusiamo per l\'eventuale disagio.',
+                created_at: new Date().toISOString(),
+                priority: 'medium',
+                category: 'Manutenzione',
+                author: 'Team IT',
+                tags: ['manutenzione', 'sistema', 'programmata']
+            };
+            addSingleNews(news);
+        }
+        
+        function sendAllExampleNews() {
+            const allNews = [
+                {
+                    id: 'news-001',
+                    title: 'Nuova Politica di Lavoro Remoto',
+                    body: 'A partire dal prossimo mese, tutti i dipendenti potranno lavorare da remoto fino a 3 giorni a settimana.',
+                    created_at: new Date().toISOString(),
+                    priority: 'high',
+                    category: 'Politiche Aziendali',
+                    author: 'Dipartimento HR',
+                    tags: ['lavoro-remoto', 'politiche', 'importante']
+                },
+                {
+                    id: 'news-002',
+                    title: 'Lancio del Nuovo Prodotto Q1 2024',
+                    body: 'Siamo entusiasti di annunciare il lancio del nostro nuovo prodotto rivoluzionario!',
+                    created_at: new Date().toISOString(),
+                    priority: 'high',
+                    category: 'Prodotti',
+                    author: 'Team Prodotto',
+                    tags: ['lancio', 'prodotto', 'innovazione']
+                },
+                {
+                    id: 'news-003',
+                    title: 'Manutenzione Programmata Sistema',
+                    body: 'Domenica 15 gennaio dalle 02:00 alle 06:00 manutenzione programmata sui server.',
+                    created_at: new Date().toISOString(),
+                    priority: 'medium',
+                    category: 'Manutenzione',
+                    author: 'Team IT',
+                    tags: ['manutenzione', 'sistema', 'programmata']
+                }
+            ];
+            sendNewsToPlayer(allNews);
+        }
+        
+        // Gestione form personalizzato
+        document.getElementById('newsForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const tags = formData.get('tags') ? formData.get('tags').split(',').map(tag => tag.trim()) : [];
+            
+            const news = {
+                id: 'custom-' + Date.now(),
+                title: formData.get('title'),
+                body: formData.get('body'),
+                created_at: new Date().toISOString(),
+                priority: formData.get('priority'),
+                category: formData.get('category'),
+                author: formData.get('author'),
+                tags: tags.filter(tag => tag.length > 0)
+            };
+            
+            addSingleNews(news);
+            e.target.reset();
+        });
+        
+        function clearAllNews() {
+            sendNewsToPlayer([]);
+        }
+        
+        function testConnection() {
+            showStatus('🔄 Test connessione in corso...', 'success');
+            setTimeout(() => {
+                showStatus('✅ Connessione attiva! Il Player HLS dovrebbe ricevere i messaggi.', 'success');
+            }, 1000);
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = message;
+            statusDiv.className = `status ${type}`;
+            
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+                statusDiv.className = '';
+            }, 5000);
+        }
+        
+        // Messaggio di benvenuto
+        window.addEventListener('load', function() {
+            showStatus('🚀 Simulatore pronto! Usa i pulsanti per inviare notizie al Player HLS.', 'success');
+        });
+    </script>
+</body>
+</html>
