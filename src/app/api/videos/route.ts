@@ -2,7 +2,21 @@ import { NextResponse } from 'next/server';
 import { readdir, stat } from 'fs/promises';
 import path from 'path';
 
-const HLS_DIRECTORY = process.env.HLS_DIRECTORY || 'C:\\Users\\emanuele\\Desktop\\dife_digest_admin\\public\\hls';
+// Percorso HLS: usa la variabile d'ambiente (impostata da Docker)
+// In Docker: /app/hls_videos
+// In sviluppo locale senza Docker: usa il path di default
+const getHlsDirectory = () => {
+  if (process.env.HLS_DIRECTORY) {
+    return process.env.HLS_DIRECTORY;
+  }
+  // Fallback per sviluppo locale senza Docker
+  if (process.platform === 'win32') {
+    return 'C:\\Users\\emanuele\\Desktop\\dife_digest_admin\\public\\hls';
+  }
+  return '/app/hls_videos';
+};
+
+const HLS_DIRECTORY = getHlsDirectory();
 
 export async function GET() {
   try {

@@ -1,24 +1,50 @@
 version: '3.8'
 
+# Docker Compose unificato per Windows locale e Server Linux
+#
+# USO:
+#   Windows (sviluppo):   docker-compose up -d
+#   Linux (produzione):   docker-compose --env-file .env.production up -d
+#
+# I file di configurazione:
+#   .env              -> Configurazione Windows (default)
+#   .env.production   -> Configurazione Server Linux
+
 services:
-  hls-player:
+  dife-digest:
     build: .
+    container_name: dife_digest
     ports:
-      - "8122:8122"
+      - "${APP_PORT:-8122}:8122"
     volumes:
-      # Monta la cartella dei video HLS come volume
-      - "C:/Users/emanuele/Desktop/dife_digest_admin/public/hls:/app/hls_videos:ro"
+      # Il volume HLS viene configurato tramite variabile d'ambiente
+      # Windows: C:/Users/.../hls -> /app/hls_videos
+      # Linux:   /home/.../hls -> /app/hls_videos
+      - "${HLS_HOST_PATH:-./public/hls}:/app/hls_videos:ro"
     env_file:
-      - .env.local
+      # Windows: usa .env.local (default)
+      # Linux: sovrascrivi con --env-file .env.production che imposta ENV_FILE=.env.server
+      - ${ENV_FILE:-.env.local}
     environment:
       - NODE_ENV=production
-      # Override della variabile HLS_DIRECTORY per il container Docker
+      # Dentro il container, il percorso e' sempre lo stesso
       - HLS_DIRECTORY=/app/hls_videos
     restart: unless-stopped
-    # Ottimizzazioni per Raspberry Pi
+
+    # Risorse (opzionali, utili per server con risorse limitate come Raspberry Pi)
     deploy:
       resources:
         limits:
           memory: 512M
+          cpus: '0.5'
         reservations:
           memory: 256M
+          cpus: '0.25'
+
+    # Healthcheck per monitorare lo stato
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8122/api/videos"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
